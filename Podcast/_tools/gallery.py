@@ -1,0 +1,9 @@
+from voices import catalog
+def build(out):
+ names=[n for n in catalog if (out/(n+'.wav')).exists()]
+ cards=''.join(f'<article><b>{n}</b> {" · music in reference" if "_bgm" in catalog[n].stem else ""}<audio controls src="{n}.wav"></audio></article>' for n in names)
+ opts=''.join(f'<option>{n}</option>' for n in catalog)
+ (out/'Voices.html').write_text("""<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Voice studio</title><style>body{margin:4% auto;max-width:980px;padding:16px;background:#f4f6fa;color:#19354a;font:17px system-ui}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px}article,section{background:white;padding:20px;border-radius:14px}audio{display:block;width:100%;margin-top:14px}select,button{padding:10px;font:inherit;border:1px solid #abb;border-radius:9px}button{background:#086961;color:white}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><h1>Choose your podcast voices</h1><p>Hi, my name is [voice name], and this is how I sound.</p><main>"""+cards+"""</main><br><section>Host <select id=h>"""+opts+"""</select> Expert <select id=e>"""+opts+r"""</select><p>Prepared dialogue · replace the file path and episode number as needed.</p><pre id=cmd></pre><button id=copy>Copy command</button></section><script>
+h.value='Frank';e.value='Maya';function refresh(){copy.disabled=h.value===e.value;cmd.textContent=copy.disabled?'Choose different voices.':'.\\studio.ps1 -ScriptPath ".\\script.md" -Episode 12 -HostVoice '+h.value+' -ExpertVoice '+e.value}
+h.onchange=e.onchange=refresh;refresh();copy.onclick=async()=>{try{await navigator.clipboard.writeText(cmd.textContent)}catch{window.prompt('Copy command',cmd.textContent)}};
+document.addEventListener('play',ev=>document.querySelectorAll('audio').forEach(x=>{if(x!==ev.target)x.pause()}),true)</script>""",encoding='utf8')
