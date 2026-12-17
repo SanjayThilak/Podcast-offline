@@ -21,11 +21,11 @@ if($SetupLayout -or $Archive){$paramsList=@('-X','utf8',"$PSScriptRoot\Podcast\_
 if($Archive){
     $json=if(Test-Path $exe){& $exe @paramsList}else{py -3.12 @paramsList}
     if($LASTEXITCODE){throw 'Layout validation failed'}
-    $archive=($json | ConvertFrom-Json).archive
+    $archiveDir=($json | ConvertFrom-Json).archive
     $rev=git -C $PSScriptRoot rev-parse --short HEAD
     if($LASTEXITCODE){throw 'Archive requires a Git clone with a commit.'}
     $name="Podcast-offline-$rev-$(Get-Date -Format yyyyMMdd-HHmmssfff).zip"
-    $dest=Join-Path $archive $name
+    $dest=Join-Path $archiveDir $name
     git -C $PSScriptRoot archive --format=zip --prefix=Podcast-offline/ -o $dest HEAD
     if($LASTEXITCODE){throw 'Git archive failed'}
     Write-Output $dest
