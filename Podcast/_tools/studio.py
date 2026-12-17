@@ -101,7 +101,7 @@ def produce(n):
   note(title+' | '+check(out/(title+'.mp3'))['summary'])
 if __name__=='__main__':
  cache.mkdir(parents=True,exist_ok=True)
- guard=(P/'03_audio/gpu.lock' if (P/'03_audio/gpu.lock').exists() else P/'gpu.lock').open('a+b')
+ guard=(paths['audio']/'gpu.lock').open('a+b')
  guard.seek(0)
  msvcrt.locking(guard.fileno(),msvcrt.LK_NBLCK,1)
  whisper=WhisperModel('base.en',device='cpu',compute_type='int8',cpu_threads=4,local_files_only=True)

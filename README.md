@@ -14,6 +14,36 @@ Sign in to GitHub with an account that has access. Open the [GitHub repository](
 
 If you used the ZIP, open PowerShell in the extracted folder containing studio.ps1. Run all following commands from that folder.
 
+## ICM workspace
+
+Run this once to create the folders and print their paths. Every studio command also checks the layout and restores missing directories. Git and ZIP downloads omit empty directories.
+
+    .\studio.ps1 -SetupLayout
+
+Keep only README.md, studio.ps1 and Git metadata at the repository root. Store project files under Podcast. Put original documents in 01_sources or pass an external path to read them in place. The studio saves dialogue in 02_scripts, working audio and locks in 03_audio, inspection takes in 04_review and finished episodes, progress and logs in 05_publish.
+
+Use _archive for release ZIPs, backups and superseded copies, _references for supporting material, _templates for reusable scripts and _tools for code and dependency lists. Keep machine settings in _config and new model installations in _runtime. Existing root-level runtime.local.txt and voiceLab are still recognised for upgrades.
+
+From a Git clone, save a ZIP of the latest commit in the configured archive folder with the command below. It excludes uncommitted changes, local recordings and models. Back up episode folders separately under the archive folder.
+
+    .\studio.ps1 -Archive
+
+For a personal folder layout, create `Podcast/_config/layout.local.json` with only the keys you want to override, for example `{"publish":"Podcast/Finished"}`. Paths are relative to the repository. Choose separate directories before generating episodes. Changing paths does not move existing data. The commands below use the defaults.
+
+~~~icm-layout
+{
+
+  "sources": "Podcast/01_sources",
+  "scripts": "Podcast/02_scripts",
+  "audio": "Podcast/03_audio",
+  "review": "Podcast/04_review",
+  "publish": "Podcast/05_publish",
+  "archive": "Podcast/_archive",
+  "references": "Podcast/_references",
+  "templates": "Podcast/_templates"
+}
+~~~
+
 ## 2. Check the computer
 
 Use Windows x64, Python 3.12 with the py launcher and Tkinter, and an NVIDIA GPU supporting CUDA and BF16. The renderer uses cuda:0. Development used an RTX 4070 SUPER. Minimum VRAM and a clean installation have not been independently verified.
@@ -22,7 +52,7 @@ Use Windows x64, Python 3.12 with the py launcher and Tkinter, and an NVIDIA GPU
 
     nvidia-smi
 
-    .\studio.ps1 -ScriptPath .\example.txt -CheckOnly
+    .\studio.ps1 -ScriptPath .\Podcast\_templates\example.txt -CheckOnly
 
 The last command should report one batch ready. This checks dialogue structure only. It does not load the speech model.
 
@@ -32,23 +62,23 @@ Prepared dialogue gives the most control. A PDF or Markdown document uses the on
 
 ## 4. Create the two Python environments
 
-On the original PC you can reuse the working runtime. Create runtime.local.txt in the repository root with the absolute path of the existing voiceLab directory on line one. An optional second line points to a local PyMuPDF package directory. Skip recreation when using this configuration.
+On the original PC you can reuse the working runtime. Create Podcast/_config/runtime.local.txt with the absolute path of the existing Podcast\_runtime\voiceLab directory on line one. An optional second line points to a local PyMuPDF package directory. Skip recreation when using this configuration.
 
 On another PC, run the following in order. Downloads require internet access. Dependency files are snapshots of the development installation.
 
-    py -3.12 -m venv voiceLab\env
+    py -3.12 -m venv Podcast\_runtime\voiceLab\env
 
-    py -3.12 -m venv voiceLab\q
+    py -3.12 -m venv Podcast\_runtime\voiceLab\q
 
-    .\voiceLab\env\Scripts\python.exe -m pip install -r requirements-env.txt
+    .\Podcast\_runtime\voiceLab\env\Scripts\python.exe -m pip install -r Podcast\_tools\requirements-env.txt
 
-    .\voiceLab\q\Scripts\python.exe -m pip install torch==2.6.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
+    .\Podcast\_runtime\voiceLab\q\Scripts\python.exe -m pip install torch==2.6.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
 
-    .\voiceLab\q\Scripts\python.exe -m pip install -r requirements-q.txt
+    .\Podcast\_runtime\voiceLab\q\Scripts\python.exe -m pip install -r Podcast\_tools\requirements-q.txt
 
 ## 5. Restore the local model bundle
 
-The repository contains source code only. Copy the following from a compatible, authorised installation into voiceLab. Do not copy virtual environments between computers.
+The repository contains source code only. Copy the following from a compatible, authorised installation into Podcast\_runtime\voiceLab. Do not copy virtual environments between computers.
 
 - vv/vibevoice contains the compatible inference code exposing modular.modeling_vibevoice_inference and processor.vibevoice_processor. vv/demo/voices contains additional reference WAV files.
 
@@ -60,7 +90,7 @@ The repository contains source code only. Copy the following from a compatible, 
 
 Cache Whisper once while online, or restore the complete Systran faster-whisper-base.en cache for your Windows user.
 
-    .\voiceLab\env\Scripts\python.exe -c "from faster_whisper import WhisperModel; WhisperModel('base.en',device='cpu',compute_type='int8')"
+    .\Podcast\_runtime\voiceLab\env\Scripts\python.exe -c "from faster_whisper import WhisperModel; WhisperModel('base.en',device='cpu',compute_type='int8')"
 
 ## 6. Audition the voices
 
@@ -72,15 +102,15 @@ Open Podcast\05_publish\Voices\Voices.html. Listen to the samples, select two di
 
 ## 7. Use a prepared conversation
 
-Save plain UTF-8 text as script.md. Start each section with a hash and a space. Write at least four complete question–answer pairs per section. Keep each turn on one line. The Frank and Maya labels identify roles even when the audio voices change. Alternate `Frank:` and `Maya:` under unique headings. Try [example.txt](example.txt) with the default voices first.
+Save plain UTF-8 text as Podcast/01_sources/script.md. Start each section with a hash and a space. Write at least four complete question–answer pairs per section. Keep each turn on one line. The Frank and Maya labels identify roles even when the audio voices change. Alternate `Frank:` and `Maya:` under unique headings. Try [Podcast/_templates/example.txt](Podcast/_templates/example.txt) with the default voices first.
 
-    .\studio.ps1 -Episode 1 -ScriptPath .\example.txt
+    .\studio.ps1 -Episode 1 -ScriptPath .\Podcast\_templates\example.txt
 
 For your own script, substitute two available voice names below.
 
-    .\studio.ps1 -ScriptPath ".\script.md" -Episode 12 -CheckOnly
+    .\studio.ps1 -ScriptPath ".\Podcast\01_sources\script.md" -Episode 12 -CheckOnly
 
-    .\studio.ps1 -ScriptPath ".\script.md" -Episode 12 -HostVoice Carter -ExpertVoice Alice
+    .\studio.ps1 -ScriptPath ".\Podcast\01_sources\script.md" -Episode 12 -HostVoice Carter -ExpertVoice Alice
 
 ## 8. Or start with a document
 
@@ -122,7 +152,7 @@ The studio checks text alignment, timing, speaker similarity and possible noise.
 
 This resumes the saved dialogue and voice selection. To preserve a previous mix when changing voices, choose a new episode number and supply the original prepared script again.
 
-- Missing model or encoder — verify runtime.local.txt, the two Python environments, the local weights and the Whisper cache.
+- Missing model or encoder — verify Podcast/_config/runtime.local.txt, the two Python environments, the local weights and the Whisper cache.
 
 - Online writer failed — check codex login status, service availability and usage limits. There is no automatic cloud or offline fallback.
 
@@ -136,8 +166,8 @@ This release includes the command-line studio, progress window and voice gallery
 
 ## Architecture and recovery
 
-1. studio.ps1 validates input and invokes studio.py in voiceLab/env. layout.py creates the local folders.
-2. render.py in voiceLab/q groups complete exchanges around 395 words and renders one GPU batch at a time to Podcast/03_audio/cache as 24 kHz WAV. Speaker 1 is Frank and speaker 2 is Maya.
+1. studio.ps1 validates input and invokes studio.py in Podcast\_runtime\voiceLab/env. layout.py creates the local folders.
+2. render.py in Podcast\_runtime\voiceLab/q groups complete exchanges around 395 words and renders one GPU batch at a time to Podcast/03_audio/cache as 24 kHz WAV. Speaker 1 is Frank and speaker 2 is Maya.
 3. While rendering continues, align.py uses CPU Whisper to compare speech with the script. quality.py flags text, timing and pitch issues.
 4. publish.py encodes each candidate. listen_check.py compares speaker embeddings and checks audio defects. studio.py retains the best take in Podcast/04_review and retries flagged batches for up to four total passes.
 5. Podcast/05_publish/Episode1 receives MP3, timed HTML, text, inspection results, listening review and logs. Keep HTML and MP3 together. Review flagged passages manually before distribution. Checks can miss errors.

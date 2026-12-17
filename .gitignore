@@ -2,11 +2,13 @@
 !/.gitignore
 !/README.md
 !/studio.ps1
-!/requirements-env.txt
-!/requirements-q.txt
-!/example.txt
 !/Podcast/
 /Podcast/*
 !/Podcast/_tools/
 /Podcast/_tools/*
 !/Podcast/_tools/*.py
+!/Podcast/_tools/requirements-env.txt
+!/Podcast/_tools/requirements-q.txt
+!/Podcast/_templates/
+/Podcast/_templates/*
+!/Podcast/_templates/example.txt

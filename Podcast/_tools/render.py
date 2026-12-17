@@ -37,7 +37,7 @@ if __name__=='__main__':
  if not todo:quit()
  # Serialise standalone previews and batch renders on Windows.
  import msvcrt
- device_lock=(root/'Podcast'/'renderer.lock').open('a+b')
+ device_lock=(paths['audio']/'renderer.lock').open('a+b')
  device_lock.seek(0)
  while True:
   try:msvcrt.locking(device_lock.fileno(),msvcrt.LK_NBLCK,1);break
