@@ -12,3 +12,5 @@
 !/Podcast/_templates/
 /Podcast/_templates/*
 !/Podcast/_templates/example.txt
+!/install.ps1
+!/Podcast/_tools/models.json

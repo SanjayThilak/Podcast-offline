@@ -104,5 +104,5 @@ if __name__=='__main__':
  guard=(paths['audio']/'gpu.lock').open('a+b')
  guard.seek(0)
  msvcrt.locking(guard.fileno(),msvcrt.LK_NBLCK,1)
- whisper=WhisperModel('base.en',device='cpu',compute_type='int8',cpu_threads=4,local_files_only=True)
+ whisper=WhisperModel(str(LAB/'whisper') if (LAB/'whisper/model.bin').exists() else 'base.en',device='cpu',compute_type='int8',cpu_threads=4,local_files_only=True)
  for episode in map(int,sys.argv[1:]):produce(episode)
