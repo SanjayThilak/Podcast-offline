@@ -1,26 +1,57 @@
 # Podcast - offline
 
-Turn a text PDF or Markdown document into a two-speaker podcast on Windows. **The default online writer sends extracted document text to OpenAI through Codex CLI using your signed-in account.** This uses online usage allowance. Only use documents you can share. For online writing, install the CLI and run `codex login` first. Rendering, alignment and inspection remain local.
+Generate a Frank and Maya podcast with an MP3, clickable transcript and listening report on Windows. The installer uses a local example. **For private documents, include `-Writer Offline`.** Without that flag, document writing sends extracted text to OpenAI using your signed-in Codex CLI account. Prepared conversations bypass the writer. Rendering and inspection run locally.
 
-Use -Writer Offline to keep documents local with Qwen. There is no automatic fallback. Online and offline runs use different episode IDs and caches. Repeating an unchanged document reuses its draft. Use -DraftOnly to review before rendering. Prepared scripts and -CheckOnly bypass online writing. Frank asks questions and Maya explains. VibeVoice renders the dialogue, Whisper aligns it and the inspector selects takes. No runtime, reference voices or private files are distributed.
+## 1. Install and test
 
-## 1. Download or clone
+Use Windows x64, PowerShell, Git for Windows, Windows curl and tar, and an NVIDIA GPU with native BF16 support and drivers compatible with PyTorch 2.6 CUDA 12.4. The studio selects GPU 0. Allow 26 GiB of free space, plus space for episodes. The model manifest alone totals 11.76 GB of downloads. We used an RTX 4070 SUPER with 12 GB VRAM. Minimum VRAM is unverified. Use a short local path to avoid Windows path limits.
 
-Sign in to GitHub with an account that has access. Open the [GitHub repository](https://github.com/SanjayThilak/Podcast-offline). Choose Code, then Download ZIP and extract the archive. Alternatively, open PowerShell and run these two commands.
+Open PowerShell and run
 
     git clone https://github.com/SanjayThilak/Podcast-offline.git
-
     Set-Location .\Podcast-offline
+    .\install.ps1
 
-If you used the ZIP, open PowerShell in the extracted folder containing studio.ps1. Run all following commands from that folder.
+Alternatively, extract the [source ZIP](https://github.com/SanjayThilak/Podcast-offline/archive/refs/heads/main.zip), open PowerShell beside `install.ps1` and run the last command. Git is still needed for VibeVoice. If local scripts are blocked, review the scripts and follow your organisation's PowerShell policy.
+
+The installer checks hardware, creates the ICM workspace, downloads models and installs both Python environments. It then renders the bread-making example as **Episode 130013** with the regular quality checks. Wait for the final path in PowerShell, then open the MP3 and HTML in `Podcast/05_publish/Episode130013`. Check any inspection flags before sharing. No API key or online writing is required for this test.
+
+- `.\install.ps1 -SkipSample` installs and verifies the runtime without rendering.
+- `.\install.ps1 -PrivatePython` selects a project-local Python 3.12 instead of the Windows launcher on initial setup. The installer also downloads it automatically if a compatible Python 3.12 with Tkinter is unavailable.
+- If interrupted, repeat the same command in the same folder. Model files are checked against the manifest and partial downloads can resume. Package downloads may restart. A failed checksum or missing dependency stops the install. Keep this folder in place because virtual environments contain absolute paths.
+- Already using a custom runtime? Install in a separate clone. The installer refuses an external runtime override. Existing studio commands continue to support `Podcast/_config/runtime.local.txt` with an absolute voiceLab path on line one and an optional PyMuPDF directory on line two.
+
+## 2. Make your first podcast
+
+Place a text PDF or Markdown file in `Podcast/01_sources`. Choose one command and substitute your filename.
+
+    .\studio.ps1 ".\Podcast\01_sources\topic.pdf" -Writer Offline
+    .\studio.ps1 ".\Podcast\01_sources\notes.md" -Writer Offline
+
+To review a draft before rendering, append `-DraftOnly`. Edit the reported script and repeat the original command. The studio reuses drafts for unchanged input. Online and offline runs have separate episode IDs. There is no automatic writer fallback.
+
+For the optional online writer, install Codex CLI separately, run `codex login` and omit `-Writer Offline`. Online use draws on your account allowance. Only submit material you can share.
+
+## 3. What the installer downloads
+
+Everything used for local inference lives under `Podcast/_runtime/voiceLab`. Python, when provided privately, lives under `Podcast/_runtime/python`. The installer leaves system Python packages and graphics drivers alone.
+
+| Component | Purpose |
+| --- | --- |
+| [VibeVoice community code and demo references](https://github.com/vibevoice-community/VibeVoice/tree/7ee64ab809760e08344ef7eca3ce056553152198) and [Microsoft VibeVoice 1.5B](https://huggingface.co/microsoft/VibeVoice-1.5B) | GPU voice generation |
+| [Qwen tokenizer](https://huggingface.co/Qwen/Qwen2.5-1.5B) and [Qwen 3B Instruct](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct) | Tokenisation and local writing |
+| [Whisper base.en](https://huggingface.co/Systran/faster-whisper-base.en) and [Chatterbox voice encoder](https://huggingface.co/ResembleAI/chatterbox) | CPU alignment and speaker checks |
+| [Python standalone](https://github.com/astral-sh/python-build-standalone), PyPI and PyTorch wheels | Python runtime and dependencies |
+
+See [models.json](Podcast/_tools/models.json) for exact model revisions, sizes and checksums. Third-party terms apply. Only use voices you have permission to use. The upstream Frank and Maya demo WAVs may sound different from processed references. To use your own authorised versions, place `studioFrank.wav` and `studioMaya.wav` under `Podcast/_runtime/voiceLab` before rendering. Keep independent backups of custom audio, sources, scripts, settings and finished episodes. Git cannot recover them.
 
 ## ICM workspace
 
-Run this once to create the folders and print their paths. Every studio command also checks the layout and restores missing directories. Git and ZIP downloads omit empty directories.
+After installation, run this to create the folders and print their paths. Every studio command also checks the layout and restores missing directories. Git and ZIP downloads omit empty directories.
 
     .\studio.ps1 -SetupLayout
 
-Keep only README.md, studio.ps1 and Git metadata at the repository root. Store project files under Podcast. Put original documents in 01_sources or pass an external path to read them in place. The studio saves dialogue in 02_scripts, working audio and locks in 03_audio, inspection takes in 04_review and finished episodes, progress and logs in 05_publish.
+Keep only README.md, install.ps1, studio.ps1 and Git metadata at the repository root. Store project files under Podcast. Put original documents in 01_sources or pass an external path to read them in place. The studio saves dialogue in 02_scripts, working audio and locks in 03_audio, inspection takes in 04_review and finished episodes, progress and logs in 05_publish.
 
 Use _archive for release ZIPs, backups and superseded copies, _references for supporting material, _templates for reusable scripts and _tools for code and dependency lists. Keep machine settings in _config and new model installations in _runtime. Existing root-level runtime.local.txt and voiceLab are still recognised for upgrades.
 
@@ -44,55 +75,7 @@ For a personal folder layout, create `Podcast/_config/layout.local.json` with on
 }
 ~~~
 
-## 2. Check the computer
-
-Use Windows x64, Python 3.12 with the py launcher and Tkinter, and an NVIDIA GPU supporting CUDA and BF16. The renderer uses cuda:0. Development used an RTX 4070 SUPER. Minimum VRAM and a clean installation have not been independently verified.
-
-    py -3.12 --version
-
-    nvidia-smi
-
-    .\studio.ps1 -ScriptPath .\Podcast\_templates\example.txt -CheckOnly
-
-The last command should report one batch ready. This checks dialogue structure only. It does not load the speech model.
-
-## 3. Choose your workflow
-
-Prepared dialogue gives the most control. A PDF or Markdown document uses the online Codex writer by default. It sends extracted text to OpenAI and uses your signed-in account allowance. For private documents select Offline explicitly. Audio generation and inspection run locally in both modes.
-
-## 4. Create the two Python environments
-
-On the original PC you can reuse the working runtime. Create Podcast/_config/runtime.local.txt with the absolute path of the existing Podcast\_runtime\voiceLab directory on line one. An optional second line points to a local PyMuPDF package directory. Skip recreation when using this configuration.
-
-On another PC, run the following in order. Downloads require internet access. Dependency files are snapshots of the development installation.
-
-    py -3.12 -m venv Podcast\_runtime\voiceLab\env
-
-    py -3.12 -m venv Podcast\_runtime\voiceLab\q
-
-    .\Podcast\_runtime\voiceLab\env\Scripts\python.exe -m pip install -r Podcast\_tools\requirements-env.txt
-
-    .\Podcast\_runtime\voiceLab\q\Scripts\python.exe -m pip install torch==2.6.0+cu124 torchaudio==2.6.0+cu124 --index-url https://download.pytorch.org/whl/cu124
-
-    .\Podcast\_runtime\voiceLab\q\Scripts\python.exe -m pip install -r Podcast\_tools\requirements-q.txt
-
-## 5. Restore the local model bundle
-
-The repository contains source code only. Copy the following from a compatible, authorised installation into Podcast\_runtime\voiceLab. Do not copy virtual environments between computers.
-
-- vv/vibevoice contains the compatible inference code exposing modular.modeling_vibevoice_inference and processor.vibevoice_processor. vv/demo/voices contains additional reference WAV files.
-
-- vibe contains Microsoft VibeVoice 1.5B weights. processor contains preprocessor_config.json with language_model_pretrained_name set to ./QwenVocab. QwenVocab holds the matching tokenizer.
-
-- studioFrank.wav and studioMaya.wav are the authorised reference clips. ve.safetensors is the speaker encoder. Its SHA-256 must match listen_check.py.
-
-- For offline drafting, restore Qwen2.5-3B-Instruct weights and tokenizer in writer. For online drafting install Codex CLI and run codex login.
-
-Cache Whisper once while online, or restore the complete Systran faster-whisper-base.en cache for your Windows user.
-
-    .\Podcast\_runtime\voiceLab\env\Scripts\python.exe -c "from faster_whisper import WhisperModel; WhisperModel('base.en',device='cpu',compute_type='int8')"
-
-## 6. Audition the voices
+## 4. Audition the voices
 
     .\studio.ps1 -ListVoices
 
@@ -100,7 +83,7 @@ Cache Whisper once while online, or restore the complete Systran faster-whisper-
 
 Open Podcast\05_publish\Voices\Voices.html. Listen to the samples, select two different voices and copy the generated command. References marked bgm can introduce music. For one sample use -PreviewVoice Alice.
 
-## 7. Use a prepared conversation
+## 5. Use a prepared conversation
 
 Save plain UTF-8 text as Podcast/01_sources/script.md. Start each section with a hash and a space. Write at least four complete question–answer pairs per section. Keep each turn on one line. The Frank and Maya labels identify roles even when the audio voices change. Alternate `Frank:` and `Maya:` under unique headings. Try [Podcast/_templates/example.txt](Podcast/_templates/example.txt) with the default voices first.
 
@@ -112,27 +95,21 @@ For your own script, substitute two available voice names below.
 
     .\studio.ps1 -ScriptPath ".\Podcast\01_sources\script.md" -Episode 12 -HostVoice Carter -ExpertVoice Alice
 
-## 8. Or start with a document
+## 6. Check a source document
 
-Pick one of these alternatives. Replace the sample path with your file. Use a PDF with selectable text. Scans require OCR first. Content inside pictures, equations and complex tables may be missed.
-
-    .\studio.ps1 "D:\Documents\topic.pdf"
-
-    .\studio.ps1 "D:\Documents\topic.md" -Writer Offline
-
-The first command uses online writing. The second keeps drafting local. Use -DraftOnly to review dialogue before audio generation. Open the reported script, edit it and repeat the same command without -DraftOnly. Unchanged input reuses the saved script.
+Use a PDF with selectable text. Scans require OCR first. Content inside pictures, equations and complex tables may be missed.
 
 For custom voices on a document, run
 
-    .\studio.ps1 ".\notes.pdf" -HostVoice Carter -ExpertVoice Alice
+    .\studio.ps1 ".\Podcast\01_sources\notes.pdf" -Writer Offline -HostVoice Carter -ExpertVoice Alice
 
 Use -CheckOnly to test extraction. The same document bytes select the same episode number within each writer mode. Use -Episode to override it.
 
-## 9. Monitor production
+## 7. Monitor production
 
 The progress window updates during writing, rendering and checks. Estimates cover the current stage. Closing the window leaves processing active. Successful runs close the dashboard automatically. Failures remain visible. Add -NoWindow for terminal-only operation.
 
-## 10. Find the result
+## 8. Find the result
 
 Open the episode folder printed in PowerShell. For example, Episode 12 is stored in Podcast\05_publish\Episode12. Generated dialogue is in Podcast\02_scripts. Audio cache and review takes remain in 03_audio and 04_review.
 
@@ -142,17 +119,17 @@ Open the episode folder printed in PowerShell. For example, Episode 12 is stored
 
 - Use the timestamped TXT for reading. Open Listen and review.html and INSPECTION.txt to check flagged passages.
 
-## 11. Evaluate quality
+## 9. Evaluate quality
 
 The studio checks text alignment, timing, speaker similarity and possible noise. It can retry flagged batches for up to four passes. A completed export can still require listening review. Compare technical claims, names and statistics with the original document. Automated audio inspection cannot detect facts omitted by the writer.
 
-## 12. Resume or troubleshoot
+## 10. Resume or troubleshoot
 
     .\studio.ps1 -Episode 12
 
 This resumes the saved dialogue and voice selection. To preserve a previous mix when changing voices, choose a new episode number and supply the original prepared script again.
 
-- Missing model or encoder — verify Podcast/_config/runtime.local.txt, the two Python environments, the local weights and the Whisper cache.
+- Missing model or encoder — verify Podcast/_config/runtime.local.txt, the two Python environments, the local weights and the whisper folder.
 
 - Online writer failed — check codex login status, service availability and usage limits. There is no automatic cloud or offline fallback.
 
@@ -176,4 +153,4 @@ Monitor PowerShell or STATUS.txt and run.log in the episode directory. Cache key
 
 ## Git boundary
 
-The allowlist includes the launcher, tools, dependency snapshots, README and example. It excludes inputs, local runtime, output and review data. Inspect git status --short --untracked-files=all before committing. Check rights to dependencies, weights and voices before redistribution. No licence is assigned by this export.
+The allowlist includes the launchers, model manifest, tools, dependency snapshots, README and example. It excludes inputs, local runtime, output and review data. Inspect git status --short --untracked-files=all before committing. Check rights to dependencies, weights and voices before redistribution. No licence is assigned by this export.

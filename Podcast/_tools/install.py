@@ -2,14 +2,14 @@
 import concurrent.futures as cf
 import hashlib
 import json
-import os
+import msvcrt
 from pathlib import Path
 import shutil
 import subprocess as sp
 import sys
 import time
 
-from layout import ROOT, paths
+from layout import ROOT
 
 tools = Path(__file__).parent.resolve()
 lab = ROOT / 'Podcast/_runtime/voiceLab'
@@ -84,7 +84,7 @@ def packages():
     for name in ('env', 'q'):
         folder = lab / name
         exe = folder / 'Scripts/python.exe'
-        if not exe.exists():
+        if not (folder / 'Scripts/pip.exe').exists():
             run(sys.executable, '-m', 'venv', folder)
         pip = [exe, '-m', 'pip', '--isolated', '--disable-pip-version-check']
         install = [*pip, 'install', '--no-cache-dir', '--only-binary=:all:']
@@ -112,21 +112,48 @@ def main():
     if lab.is_symlink() or lab.is_junction():
         raise SystemExit('Use a regular local runtime directory.')
     lab.mkdir(parents=True, exist_ok=True)
+    guard = (lab / 'setup.lock').open('a+b')
+    guard.seek(0)
+    try:
+        msvcrt.locking(guard.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        raise SystemExit('Another installer is using this workspace.')
+    total = sum(entry[2] for entry in manifest)
     remaining = sum(size for name, _, size, _ in manifest if not (lab / name).exists())
     if shutil.disk_usage(lab).free < remaining + (3 if (lab / 'q/Lib/site-packages/torch').exists() else 14)*1024**3:
         raise SystemExit('Insufficient disk space. Allow 26 GiB for a fresh installation.')
     with cf.ThreadPoolExecutor(2) as pool:
         jobs = [pool.submit(fn) for fn in (assets, packages)]
         while not all(job.done() for job in jobs):
-            done = sum(p.stat().st_size for p in lab.glob('*/*') if p.is_file())
-            print(f'Model data: {min(done/sum(x[2] for x in manifest),1):.0%}', flush=True)
-            time.sleep(5)
+            done = 0
+            for name, _, size, _ in manifest:
+                for candidate in (lab / name, lab / (name + '.part')):
+                    try:
+                        done += min(size, candidate.stat().st_size)
+                        break
+                    except FileNotFoundError:
+                        continue
+            print(f'Model data: {done/total:.0%} ({done/1e9:.2f} / {total/1e9:.2f} GB)', flush=True)
+            cf.wait(jobs, timeout=5)
         for job in jobs:
             job.result()
-    run(lab / 'q/Scripts/python.exe', '-c', 'import torch; assert torch.cuda.is_available() and torch.cuda.is_bf16_supported(); print(torch.cuda.get_device_name(0))')
+    run(lab / 'q/Scripts/python.exe', '-c',
+        'import torch; assert torch.cuda.is_available() and torch.cuda.is_bf16_supported(); '
+        'print(torch.cuda.get_device_name(0))')
+    run(lab / 'env/Scripts/python.exe', '-c',
+        "import pymupdf, soundfile, imageio_ffmpeg, tkinter; from faster_whisper import WhisperModel; "
+        "WhisperModel('whisper',device='cpu',compute_type='int8',local_files_only=True)", cwd=lab)
+    run(lab / 'q/Scripts/python.exe', '-c',
+        "import sys; sys.path.insert(0,'vv'); import scipy.signal, soundfile; "
+        "from vibevoice.modular.modeling_vibevoice_inference import VibeVoiceForConditionalGenerationInference; "
+        "from vibevoice.processor.vibevoice_processor import VibeVoiceProcessor; "
+        "VibeVoiceProcessor.from_pretrained('processor'); "
+        "from transformers import AutoTokenizer; AutoTokenizer.from_pretrained('writer',local_files_only=True)", cwd=lab)
+    for name in ('en-Frank_man.wav', 'en-Maya_woman.wav'):
+        if not (lab / 'vv/demo/voices' / name).is_file():
+            raise SystemExit(f'Missing voice: {name}')
     print('Runtime ready.')
 
 
 if __name__ == '__main__':
     main()
-
