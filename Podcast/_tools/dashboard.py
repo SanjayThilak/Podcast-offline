@@ -2,7 +2,11 @@ import os,sys,time,json,traceback
 import tkinter as tk
 from tkinter import ttk
 from pathlib import Path
+from layout import claim
 base=Path(sys.argv[1])
+window_lock=claim(base,'dashboard')
+if window_lock is None:
+    sys.exit(0)
 def snapshot():
  data=json.loads((base/'progress.json').read_text(encoding='utf8'))
  return dict(data,folder=base)

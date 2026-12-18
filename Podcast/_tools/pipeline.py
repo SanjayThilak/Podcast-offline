@@ -1,4 +1,4 @@
-from layout import LAB,paths,config
+from layout import LAB,paths,config,claim
 from pathlib import Path
 import argparse,sys,os,subprocess as sp,hashlib,time,json,re
 tools=Path(__file__).parent
@@ -45,6 +45,9 @@ script=paths['scripts']/f'Episode{n}.txt'
 out=paths['publish']/script.stem
 if a.preview:out=paths['publish']/'Voices'
 out.mkdir(exist_ok=True)
+producer_lock=claim(out,'producer')
+if producer_lock is None:
+ raise SystemExit('This episode is already running. See '+str(out))
 selection=out/'voices.json'
 if not a.preview and not a.draft:
  old=json.loads(selection.read_text()) if selection.exists() else ['Frank','Maya']

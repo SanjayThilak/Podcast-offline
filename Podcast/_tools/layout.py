@@ -76,3 +76,18 @@ local=ROOT/'Podcast/_config/runtime.local.txt'
 if not local.exists():local=ROOT/'runtime.local.txt'
 config=local.read_text(encoding='utf-8-sig').splitlines() if local.exists() else []
 LAB=Path(config[0]) if config else (ROOT/'voiceLab' if (ROOT/'voiceLab').exists() else ROOT/'Podcast/_runtime/voiceLab')
+
+def claim(folder, role):
+    # Windows releases the one-byte lock when the process exits, even after a crash.
+    import errno
+    import msvcrt
+    handle = (folder / (role + '.lock')).open('a+b')
+    handle.seek(0)
+    try:
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError as exc:
+        handle.close()
+        if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+            raise
+        return None
+    return handle
