@@ -13,3 +13,4 @@ absl-py
 einops
 av==14.2.0
 setuptools<81
+scikit-learn==1.6.1
