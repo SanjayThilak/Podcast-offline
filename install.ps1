@@ -31,5 +31,10 @@ if(!(Test-Path -LiteralPath $python)){
 & $python -E -s -u "$PSScriptRoot\Podcast\_tools\install.py"
 if($LASTEXITCODE){throw 'Installation failed. Correct the error and rerun install.ps1.'}
 if(!$SkipSample){
+    $map = (& "$PSScriptRoot\studio.ps1" -SetupLayout) | ConvertFrom-Json
     & "$PSScriptRoot\studio.ps1" -ScriptPath "$PSScriptRoot\Podcast\_templates\example.txt" -Episode 130013
+    $folder=Join-Path $map.publish 'Episode130013'
+    $report=Get-Content -LiteralPath (Join-Path $folder 'inspection.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Write-Host "Installation complete. Sample inspection: $($report.summary)"
+    if($report.events.Count){Write-Warning "Listen to the flagged passages in $folder\Listen and review.html"}
 }

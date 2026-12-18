@@ -14,7 +14,7 @@ Open PowerShell and run
 
 Alternatively, extract the [source ZIP](https://github.com/SanjayThilak/Podcast-offline/archive/refs/heads/main.zip), open PowerShell beside `install.ps1` and run the last command. Git is still needed for VibeVoice. If local scripts are blocked, review the scripts and follow your organisation's PowerShell policy.
 
-The installer checks hardware, creates the ICM workspace, downloads models and installs both Python environments. It then renders the bread-making example as **Episode 130013** with the regular quality checks. Wait for the final path in PowerShell, then open the MP3 and HTML in `Podcast/05_publish/Episode130013`. Check any inspection flags before sharing. No API key or online writing is required for this test.
+The installer checks hardware, creates the ICM workspace, downloads models and installs both Python environments. It then renders the bread-making example as **Episode 130013** with the regular quality checks. Wait for the final path in PowerShell, then open the MP3 and HTML in `Podcast/05_publish/Episode130013`. An export marked **REVIEW REQUIRED** means rendering worked but the audio still needs listening checks. Open **Listen and review.html** beside the MP3 for flagged timestamps. No API key or online writing is required for this test.
 
 - `.\install.ps1 -SkipSample` installs and verifies the runtime without rendering.
 - `.\install.ps1 -PrivatePython` selects a project-local Python 3.12 instead of the Windows launcher on initial setup. The installer also downloads it automatically if a compatible Python 3.12 with Tkinter is unavailable.
@@ -28,7 +28,7 @@ Place a text PDF or Markdown file in `Podcast/01_sources`. Choose one command an
     .\studio.ps1 ".\Podcast\01_sources\topic.pdf" -Writer Offline
     .\studio.ps1 ".\Podcast\01_sources\notes.md" -Writer Offline
 
-To review a draft before rendering, append `-DraftOnly`. Edit the reported script and repeat the original command. The studio reuses drafts for unchanged input. Online and offline runs have separate episode IDs. There is no automatic writer fallback.
+To review a draft before rendering, append `-DraftOnly`. Edit the reported script and repeat the original command. The studio reuses drafts for unchanged input. Online and offline runs have separate episode IDs. There is no automatic writer fallback. Both writers can add unsupported claims, especially when brief notes are expanded into four questions. Check each answer against the source before rendering.
 
 For the optional online writer, install Codex CLI separately, run `codex login` and omit `-Writer Offline`. Online use draws on your account allowance. Only submit material you can share.
 
@@ -107,7 +107,7 @@ Use -CheckOnly to test extraction. The same document bytes select the same episo
 
 ## 7. Monitor production
 
-The progress window updates during writing, rendering and checks. Estimates cover the current stage. Closing the window leaves processing active. Successful runs close the dashboard automatically. Failures remain visible. Add -NoWindow for terminal-only operation.
+The progress window updates during writing, rendering and checks. Estimates cover the current stage. Closing the window leaves processing active. Successful runs close the dashboard automatically. Failures remain visible. A retry in the same episode folder reuses the existing window. Run `py -3.12 Podcast/_tools/test_dashboard.py` to test duplicate prevention and automatic closing with hidden windows. Add -NoWindow for terminal-only operation.
 
 ## 8. Find the result
 
